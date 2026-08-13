@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>මුදල් කළමනාකරු - Pages + Live</title>
+  <style>
+    :root {
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --blue: #3b82f6;
+      --blue-dark: #2563eb;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --dark: #1e293b;
+      --gray: #64748b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .container {
+      background: var(--card);
+      width: 100%;
+      max-width: 520px;
+      padding: 28px;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+    }
+    h2 { text-align: center; color: var(--dark); margin-bottom: 8px; font-size: 1.4rem; }
+    .live-badge {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-bottom: 18px; font-size: 0.85rem; color: var(--gray);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .dot.online {
+      background: var(--primary);
+      box-shadow: 0 0 0 3px rgba(16,185,129,0.25);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-bottom: 20px; background: #f1f5f9; padding: 6px; border-radius: 12px;
+    }
+    .tab-btn {
+      border: none; background: transparent; padding: 10px; border-radius: 10px;
+      font-weight: 700; color: var(--gray); cursor: pointer; font-size: 0.95rem;
+    }
+    .tab-btn.active { background: white; color: var(--dark); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .balance-card {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white; padding: 22px; border-radius: 16px; text-align: center; margin-bottom: 20px;
+    }
+    .balance-card p { font-size: 0.9rem; opacity: .9; margin-bottom: 4px; }
+    .balance-card .big { font-size: 2rem; font-weight: 700; }
+    .balance-meta {
+      display: flex; justify-content: center; gap: 18px; margin-top: 12px;
+      font-size: 0.85rem; flex-wrap: wrap;
+    }
+    .balance-meta span {
+      background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 999px;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .input-group { margin-bottom: 14px; }
+    .input-group label {
+      display: block; margin-bottom: 6px; color: var(--dark);
+      font-weight: 600; font-size: 0.9rem;
+    }
+    .input-group input, .input-group select {
+      width: 100%; padding: 12px 14px; border: 2px solid var(--border);
+      border-radius: 12px; font-size: 1rem; outline: none; background: white;
+    }
+    .input-group input:focus, .input-group select:focus { border-color: var(--blue); }
+
+    .preview {
+      background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 16px; text-align: center; color: var(--gray);
+    }
+    .preview strong { color: var(--primary-dark); font-size: 1.15rem; }
+
+    button.primary {
+      width: 100%; padding: 14px; background: var(--blue); color: white;
+      border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+    }
+    button.primary:hover { background: var(--blue-dark); }
+    button.primary:disabled { opacity: .6; cursor: not-allowed; }
+
+    .status-msg { text-align: center; font-size: 0.85rem; margin-top: 10px; min-height: 1.2em; color: var(--gray); }
+    .status-msg.error { color: var(--danger); }
+    .status-msg.ok { color: var(--primary-dark); }
+
+    .page-bar {
+      background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 16px;
+    }
+    .page-bar-title {
+      font-size: 0.8rem; font-weight: 700; color: var(--gray);
+      margin-bottom: 10px; text-transform: uppercase;
+    }
+    .page-chips {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+      max-height: 120px; overflow-y: auto;
+    }
+    .page-chip {
+      border: 2px solid var(--border); background: white; color: var(--dark);
+      padding: 8px 14px; border-radius: 999px; font-weight: 700;
+      font-size: 0.88rem; cursor: pointer;
+    }
+    .page-chip:hover { border-color: var(--blue); color: var(--blue); }
+    .page-chip.active { background: var(--blue); border-color: var(--blue); color: white; }
+    .page-chip.all.active { background: var(--primary); border-color: var(--primary); }
+
+    .page-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .stat-box {
+      background: white; border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 8px; text-align: center;
+    }
+    .stat-box .label { font-size: 0.72rem; color: var(--gray); margin-bottom: 4px; font-weight: 600; }
+    .stat-box .value { font-size: 0.95rem; font-weight: 800; color: var(--dark); word-break: break-all; }
+    .stat-box .value.green { color: var(--primary-dark); }
+
+    .action-row { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .action-row button {
+      width: 100%; padding: 11px; border-radius: 10px; font-weight: 700;
+      cursor: pointer; font-size: 0.88rem; border: 2px solid var(--border); background: white;
+    }
+    .btn-migrate {
+      border-color: #fde68a !important; background: #fffbeb !important; color: #b45309 !important;
+    }
+    .btn-migrate:hover { background: #fef3c7 !important; }
+    .btn-new { border-style: dashed; color: var(--dark); }
+    .btn-new:hover { border-color: var(--primary); color: var(--primary-dark); }
+    .btn-del-page { border-color: #fecaca !important; color: #b91c1c !important; }
+    .btn-del-page:hover { background: #fef2f2 !important; }
+
+    .migrate-note {
+      font-size: 0.78rem; color: #92400e; background: #fffbeb; border: 1px solid #fde68a;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; line-height: 1.45;
+      display: none;
+    }
+    .migrate-note.show { display: block; }
+
+    .report-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2px solid var(--border); padding-bottom: 10px; margin: 18px 0 8px;
+    }
+    .report-head h4 { color: var(--dark); font-size: 1rem; }
+    .report-head span { font-size: 0.8rem; color: var(--gray); font-weight: 600; }
+
+    .report-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .report-table th {
+      text-align: left; padding: 10px 6px; color: var(--gray);
+      font-weight: 600; font-size: 0.75rem;
+    }
+    .report-table td {
+      padding: 11px 6px; border-bottom: 1px solid #f1f5f9;
+      color: var(--dark); vertical-align: middle;
+    }
+    .amount-plus { color: var(--primary-dark); font-weight: 700; }
+    .date-text { color: var(--gray); font-size: 0.75rem; }
+    .empty-msg { text-align: center; color: var(--gray); padding: 28px 0; font-size: 0.9rem; }
+    .del-btn {
+      background: transparent; border: none; color: var(--danger);
+      cursor: pointer; font-size: 0.85rem; padding: 4px 8px; border-radius: 6px;
+    }
+    .del-btn:hover { background: #fee2e2; }
+
+    .pager {
+      display: flex; justify-content: center; align-items: center;
+      gap: 10px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .pager button {
+      border: 2px solid var(--border); background: white; padding: 8px 14px;
+      border-radius: 10px; font-weight: 700; cursor: pointer; color: var(--dark);
+    }
+    .pager button:disabled { opacity: .4; cursor: not-allowed; }
+    .pager .info { font-size: 0.88rem; color: var(--gray); font-weight: 600; min-width: 120px; text-align: center; }
+
+    .hint { font-size: 0.78rem; color: var(--gray); text-align: center; margin-top: 8px; line-height: 1.4; }
+
+    @media (max-width: 420px) {
+      .form-row { grid-template-columns: 1fr; }
+      .page-stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>මුදල් කළමනාකරු</h2>
+  <div class="live-badge">
+    <span class="dot" id="liveDot"></span>
+    <span id="liveText">Firebase සම්බන්ධ වෙමින්...</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="add">එකතු කරන්න</button>
+    <button class="tab-btn" data-tab="report">රිපෝට් / පිටු</button>
+  </div>
+
+  <!-- ADD -->
+  <div class="panel active" id="panel-add">
+    <div class="balance-card">
+      <p>සමස්ත ශේෂය (All Pages Total)</p>
+      <div class="big" id="grandTotal">රු. 0.00</div>
+      <div class="balance-meta">
+        <span id="grandQty">Qty: 0</span>
+        <span id="grandCount">0 records</span>
+        <span id="grandPages">0 pages</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>පිටුව (Page)</label>
+      <select id="pageSelect"></select>
+    </div>
+
+    <div class="form-row">
+      <div class="input-group">
+        <label>ගාන (Amount)</label>
+        <input type="number" id="amountInput" placeholder="උදා: 365" min="0" step="any" />
+      </div>
+      <div class="input-group">
+        <label>ප්‍රමාණය (Quantity)</label>
+        <input type="number" id="qtyInput" placeholder="උදා: 5" min="1" step="1" />
+      </div>
+    </div>
+
+    <div class="preview">එකතු වන මුදල: <strong id="calcPreview">රු. 0.00</strong></div>
+    <button class="primary" id="submitBtn" type="button">Submit / එකතු කරන්න</button>
+    <p class="status-msg" id="statusMsg"></p>
+    <p class="hint">පරණ රිපෝට් පිටුව 1ට දාන්න «රිපෝට් / පිටු» ටැබ් එක භාවිතා කරන්න.</p>
+  </div>
+
+  <!-- REPORT -->
+  <div class="panel" id="panel-report">
+    <div id="migrateNote" class="migrate-note">
+      පරණ වාර්තා <strong id="orphanCount">0</strong> කට <code>pageNumber</code> නැත.
+      පහත කහ button එකෙන් ඒවා <strong>පිටුව 1</strong>ට යොමු කරන්න.
+    </div>
+
+    <div class="page-bar">
+      <div class="page-bar-title">පිටුව තෝරන්න (Select Page)</div>
+      <div class="page-chips" id="pageChips"></div>
+
+      <div class="page-stats">
+        <div class="stat-box">
+          <div class="label">Page Balance</div>
+          <div class="value green" id="pageBalance">රු. 0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Total Quantity</div>
+          <div class="value" id="pageQty">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Records</div>
+          <div class="value" id="pageRecords">0</div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="btn-migrate" id="btnMigrate">
+          පරණ රිපෝට් → පිටුව 1 (Migrate)
+        </button>
+        <button type="button" class="btn-new" id="btnNewPage">+ නව පිටුව (New Page)</button>
+        <button type="button" class="btn-del-page" id="btnDeletePage">තෝරාගත් පිටුව මකන්න</button>
+      </div>
+    </div>
+
+    <div class="balance-card" style="padding:16px;">
+      <p id="viewTitle">තෝරාගත් දසුන</p>
+      <div class="big" style="font-size:1.6rem;" id="viewBalance">රු. 0.00</div>
+      <div class="balance-meta">
+        <span id="viewQty">Qty: 0</span>
+        <span id="viewCount">0 items</span>
+      </div>
+    </div>
+
+    <div class="report-head">
+      <h4>වාර්තාව</h4>
+      <span id="listInfo">—</span>
+    </div>
+
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>දිනය</th>
+          <th>පිටුව</th>
+          <th>ගාන × Qty</th>
+          <th>එකතුව</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="reportHistory">
+        <tr><td colspan="5" class="empty-msg">දත්ත පූරණය වෙමින්...</td></tr>
+      </tbody>
+    </table>
+
+    <div class="pager">
+      <button type="button" id="prevBtn">← Previous</button>
+      <div class="info" id="pagerInfo">Page 1 / 1</div>
+      <button type="button" id="nextBtn">Next →</button>
+    </div>
+
+    <div class="input-group" style="margin-top:14px;margin-bottom:0;">
+      <label>පිටුවකට පේළි ගණන</label>
+      <select id="rowsPerPage">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import {
+    getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot,
+    query, orderBy, serverTimestamp, writeBatch, getDocs, where, updateDoc
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBbVYFO3mniNa44wUDF9zlpatS8gZ7z1ek",
+    authDomain: "trading-8c43c.firebaseapp.com",
+    projectId: "trading-8c43c",
+    storageBucket: "trading-8c43c.firebasestorage.app",
+    messagingSenderId: "572666042347",
+    appId: "1:572666042347:web:afa05b03ef45be47f4ebae",
+    measurementId: "G-FX8HEJNEFB"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const txCol = collection(db, "transactions");
+  const pagesCol = collection(db, "pages");
+
+  let allRows = [];
+  let pageMeta = [];
+  let selectedPage = "all";
+  let listPage = 1;
+  let rowsPerPage = 10;
+  let migrating = false;
+
+  const amountInput = document.getElementById("amountInput");
+  const qtyInput = document.getElementById("qtyInput");
+  const calcPreview = document.getElementById("calcPreview");
+  const pageSelect = document.getElementById("pageSelect");
+  const submitBtn = document.getElementById("submitBtn");
+  const statusMsg = document.getElementById("statusMsg");
+  const liveDot = document.getElementById("liveDot");
+  const liveText = document.getElementById("liveText");
+  const reportHistory = document.getElementById("reportHistory");
+  const pageChips = document.getElementById("pageChips");
+  const rowsPerPageSel = document.getElementById("rowsPerPage");
+  const migrateNote = document.getElementById("migrateNote");
+
+  function money(n) {
+    return "රු. " + Number(n || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
+    });
+  }
+
+  function updatePreview() {
+    const amount = parseFloat(amountInput.value) || 0;
+    const qty = parseFloat(qtyInput.value) || 0;
+    calcPreview.innerText = money(amount * qty);
+  }
+  amountInput.addEventListener("input", updatePreview);
+  qtyInput.addEventListener("input", updatePreview);
+
+  function setStatus(text, type = "") {
+    statusMsg.textContent = text;
+    statusMsg.className = "status-msg" + (type ? " " + type : "");
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  /** pageNumber නැති / invalid නම් 1 ලෙස සලකයි */
+  function normPage(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  }
+
+  function getFilteredRows() {
+    if (selectedPage === "all") return allRows.slice();
+    return allRows.filter((r) => normPage(r.pageNumber) === Number(selectedPage));
+  }
+
+  function calcStats(rows) {
+    let balance = 0, qty = 0;
+    rows.forEach((r) => {
+      balance += Number(r.lineTotal) || 0;
+      qty += Number(r.quantity) || 0;
+    });
+    return { balance, qty, count: rows.length };
+  }
+
+  function orphanRows() {
+    // Firestore එකේ pageNumber field නැති හෝ null ඒවා
+    return allRows.filter((r) => r._rawPage == null || r._rawPage === "");
+  }
+
+  function ensureDefaultPages(pages) {
+    if (pages.length === 0) return [{ id: null, number: 1, name: "පිටුව 1" }];
+    return pages;
+  }
+
+  async function ensurePage1Doc() {
+    if (pageMeta.some((p) => Number(p.number) === 1)) return;
+    await addDoc(pagesCol, {
+      number: 1,
+      name: "පිටුව 1",
+      createdAt: serverTimestamp()
+    });
+  }
+
+  function renderPageSelect() {
+    const pages = ensureDefaultPages(pageMeta).slice().sort((a, b) => a.number - b.number);
+    const current = pageSelect.value;
+    pageSelect.innerHTML = pages
+      .map((p) => `<option value="${p.number}">පිටුව ${p.number}</option>`)
+      .join("");
+    if ([...pageSelect.options].some((o) => o.value === current)) pageSelect.value = current;
+    else pageSelect.value = "1";
+  }
+
+  function renderChips() {
+    const pages = ensureDefaultPages(pageMeta).slice().sort((a, b) => a.number - b.number);
+    let html = `<button type="button" class="page-chip all ${selectedPage === "all" ? "active" : ""}" data-page="all">සියල්ල (All)</button>`;
+    pages.forEach((p) => {
+      const active = Number(selectedPage) === Number(p.number) ? "active" : "";
+      html += `<button type="button" class="page-chip ${active}" data-page="${p.number}">පිටුව ${p.number}</button>`;
+    });
+    pageChips.innerHTML = html;
+  }
+
+  function renderReport() {
+    const filtered = getFilteredRows();
+    const stats = calcStats(filtered);
+    const orphans = orphanRows();
+
+    // migrate banner
+    if (orphans.length > 0) {
+      migrateNote.classList.add("show");
+      document.getElementById("orphanCount").textContent = orphans.length;
+    } else {
+      migrateNote.classList.remove("show");
+    }
+
+    document.getElementById("pageBalance").textContent = money(stats.balance);
+    document.getElementById("pageQty").textContent = stats.qty.toLocaleString();
+    document.getElementById("pageRecords").textContent = stats.count;
+
+    const title = selectedPage === "all" ? "සියලු පිටු — Total Balance" : `පිටුව ${selectedPage} — Total Balance`;
+    document.getElementById("viewTitle").textContent = title;
+    document.getElementById("viewBalance").textContent = money(stats.balance);
+    document.getElementById("viewQty").textContent = "Qty: " + stats.qty.toLocaleString();
+    document.getElementById("viewCount").textContent = stats.count + " items";
+
+    const grand = calcStats(allRows);
+    document.getElementById("grandTotal").textContent = money(grand.balance);
+    document.getElementById("grandQty").textContent = "Qty: " + grand.qty.toLocaleString();
+    document.getElementById("grandCount").textContent = grand.count + " records";
+    document.getElementById("grandPages").textContent = ensureDefaultPages(pageMeta).length + " pages";
+
+    rowsPerPage = parseInt(rowsPerPageSel.value, 10) || 10;
+    const totalListPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
+    if (listPage > totalListPages) listPage = totalListPages;
+    if (listPage < 1) listPage = 1;
+
+    const start = (listPage - 1) * rowsPerPage;
+    const slice = filtered.slice(start, start + rowsPerPage);
+
+    document.getElementById("listInfo").textContent =
+      filtered.length === 0 ? "වාර්තා නැත" : `${start + 1}–${Math.min(start + rowsPerPage, filtered.length)} / ${filtered.length}`;
+    document.getElementById("pagerInfo").textContent = `පිටුව ${listPage} / ${totalListPages}`;
+    document.getElementById("prevBtn").disabled = listPage <= 1;
+    document.getElementById("nextBtn").disabled = listPage >= totalListPages;
+
+    if (slice.length === 0) {
+      reportHistory.innerHTML = '<tr><td colspan="5" class="empty-msg">මෙම පිටුවේ වාර්තා නැත</td></tr>';
+      return;
+    }
+
+    reportHistory.innerHTML = slice.map((r) => {
+      const ts = r.createdAt?.toDate?.();
+      const dateTime = ts
+        ? ts.toLocaleDateString("si-LK") + " " + ts.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        : "—";
+      const pg = normPage(r.pageNumber);
+      const mark = (r._rawPage == null || r._rawPage === "") ? " *" : "";
+      return `
+        <tr>
+          <td class="date-text">${dateTime}</td>
+          <td><strong>${pg}${mark}</strong></td>
+          <td>${Number(r.amount).toLocaleString()} × ${r.quantity}</td>
+          <td class="amount-plus">+ ${Number(r.lineTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+          <td><button class="del-btn" data-id="${r.id}">✕</button></td>
+        </tr>`;
+    }).join("");
+  }
+
+  function fullRender() {
+    renderPageSelect();
+    renderChips();
+    renderReport();
+  }
+
+  // pages live
+  onSnapshot(query(pagesCol, orderBy("number", "asc")), (snap) => {
+    pageMeta = [];
+    snap.forEach((d) => {
+      const data = d.data();
+      pageMeta.push({ id: d.id, number: Number(data.number) || 1, name: data.name || `පිටුව ${data.number}` });
+    });
+    fullRender();
+  }, () => fullRender());
+
+  // transactions live
+  onSnapshot(query(txCol, orderBy("createdAt", "desc")), (snapshot) => {
+    liveDot.classList.add("online");
+    liveText.textContent = "Live · Firebase සම්බන්ධයි";
+    allRows = [];
+    snapshot.forEach((docSnap) => {
+      const d = docSnap.data();
+      const raw = d.pageNumber;
+      allRows.push({
+        id: docSnap.id,
+        amount: d.amount,
+        quantity: d.quantity,
+        lineTotal: d.lineTotal,
+        pageNumber: normPage(raw),
+        _rawPage: raw === undefined ? null : raw,
+        createdAt: d.createdAt
+      });
+    });
+    fullRender();
+  }, (error) => {
+    liveDot.classList.remove("online");
+    liveText.textContent = "සම්බන්ධතා දෝෂයක්";
+    setStatus("Firestore error: " + error.message, "error");
+  });
+
+  pageChips.addEventListener("click", (e) => {
+    const btn = e.target.closest(".page-chip");
+    if (!btn) return;
+    const val = btn.getAttribute("data-page");
+    selectedPage = val === "all" ? "all" : Number(val);
+    listPage = 1;
+    fullRender();
+  });
+
+  document.getElementById("prevBtn").addEventListener("click", () => { listPage -= 1; renderReport(); });
+  document.getElementById("nextBtn").addEventListener("click", () => { listPage += 1; renderReport(); });
+  rowsPerPageSel.addEventListener("change", () => { listPage = 1; renderReport(); });
+
+  reportHistory.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".del-btn");
+    if (!btn) return;
+    if (!confirm("මෙම වාර්තාව මකන්නද?")) return;
+    try { await deleteDoc(doc(db, "transactions", btn.getAttribute("data-id"))); }
+    catch (err) { alert("මැකීම අසාර්ථකයි: " + err.message); }
+  });
+
+  // ===== MIGRATE: සියලු පරණ / pageNumber නැති හා සියලු records → පිටුව 1 =====
+  document.getElementById("btnMigrate").addEventListener("click", async () => {
+    if (migrating) return;
+    if (!allRows.length) {
+      alert("migrate කිරීමට වාර්තා නැත.");
+      return;
+    }
+    const ok = confirm(
+      "දැනට තියෙන සියලු රිපෝට් Firebase එකේ pageNumber = 1 කරනවා (පිටුව 1).\n\n" +
+      "ඉදිරියට යන්නද?"
+    );
+    if (!ok) return;
+
+    migrating = true;
+    const btn = document.getElementById("btnMigrate");
+    btn.disabled = true;
+    btn.textContent = "Migrate වෙමින්...";
+
+    try {
+      await ensurePage1Doc();
+
+      // batch update (max ~400 per batch to be safe)
+      const ids = allRows.map((r) => r.id);
+      const chunkSize = 400;
+      for (let i = 0; i < ids.length; i += chunkSize) {
+        const batch = writeBatch(db);
+        const chunk = ids.slice(i, i + chunkSize);
+        chunk.forEach((id) => {
+          batch.update(doc(db, "transactions", id), { pageNumber: 1 });
+        });
+        await batch.commit();
+      }
+
+      selectedPage = 1;
+      listPage = 1;
+      alert("සාර්ථකයි! සියලු රිපෝට් පිටුව 1ට යොමු කළා.\nදැන් «පිටුව 1» chip එක click කරලා බලන්න.");
+    } catch (err) {
+      console.error(err);
+      alert("Migrate අසාර්ථකයි:\n" + err.message);
+    } finally {
+      migrating = false;
+      btn.disabled = false;
+      btn.textContent = "පරණ රිපෝට් → පිටුව 1 (Migrate)";
+    }
+  });
+
+  document.getElementById("btnNewPage").addEventListener("click", async () => {
+    const nums = pageMeta.map((p) => p.number);
+    const fromData = allRows.map((r) => normPage(r.pageNumber));
+    const newNum = Math.max(0, ...nums, ...fromData) + 1 || 1;
+    try {
+      await addDoc(pagesCol, { number: newNum, name: `පිටුව ${newNum}`, createdAt: serverTimestamp() });
+      selectedPage = newNum;
+      listPage = 1;
+    } catch (err) {
+      alert("පිටුව save කළ නොහැක:\n" + err.message);
+    }
+  });
+
+  document.getElementById("btnDeletePage").addEventListener("click", async () => {
+    if (selectedPage === "all") {
+      alert("මුලින් එක් පිටුවක් තෝරන්න (All නොවේ).");
+      return;
+    }
+    const n = Number(selectedPage);
+    if (!confirm(`පිටුව ${n} සහ එහි සියලු වාර්තා මකන්නද?`)) return;
+    try {
+      const qy = query(txCol, where("pageNumber", "==", n));
+      const snap = await getDocs(qy);
+      // also delete docs that UI treats as page 1 but field missing? only exact match
+      let batch = writeBatch(db);
+      let c = 0;
+      for (const d of snap.docs) {
+        batch.delete(d.ref);
+        c++;
+        if (c >= 400) { await batch.commit(); batch = writeBatch(db); c = 0; }
+      }
+      const pageDoc = pageMeta.find((p) => Number(p.number) === n);
+      if (pageDoc?.id) batch.delete(doc(db, "pages", pageDoc.id));
+      await batch.commit();
+      selectedPage = "all";
+      listPage = 1;
+    } catch (err) {
+      alert("පිටුව මැකීම අසාර්ථකයි: " + err.message);
+    }
+  });
+
+  submitBtn.addEventListener("click", async () => {
+    const amount = parseFloat(amountInput.value);
+    const quantity = parseFloat(qtyInput.value);
+    const pageNumber = parseInt(pageSelect.value, 10) || 1;
+
+    if (isNaN(amount) || amount <= 0) return alert("නිවැරදි ගානක් ඇතුළත් කරන්න!");
+    if (isNaN(quantity) || quantity <= 0) return alert("නිවැරදි Quantity එකක් ඇතුළත් කරන්න!");
+
+    const lineTotal = amount * quantity;
+    submitBtn.disabled = true;
+    setStatus("සුරකිමින්...");
+
+    try {
+      if (!pageMeta.some((p) => Number(p.number) === pageNumber)) {
+        await addDoc(pagesCol, { number: pageNumber, name: `පිටුව ${pageNumber}`, createdAt: serverTimestamp() });
+      }
+      await addDoc(txCol, {
+        amount, quantity, lineTotal, pageNumber,
+        createdAt: serverTimestamp()
+      });
+      amountInput.value = "";
+      qtyInput.value = "";
+      updatePreview();
+      setStatus(`පිටුව ${pageNumber} වෙත එකතු විය ✓`, "ok");
+      amountInput.focus();
+    } catch (err) {
+      setStatus("දෝෂයක්: " + err.message, "error");
+      alert(err.message);
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
